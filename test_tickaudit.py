@@ -28,6 +28,13 @@ class AuditTests(unittest.TestCase):
         data = '\ufeffs,t\n"a,b",0\n\nc,20\n'
         self.assertEqual(audit(io.StringIO(data), "t", 10)["examples"][0]["line"], 4)
 
+    def test_multiline_field_uses_last_physical_line(self):
+        data = 'note,time_ms\nstart,0\n"two\nlines",20\nend,30\n'
+        report = audit(io.StringIO(data), "time_ms", 10)
+        self.assertEqual(report["samples"], 3)
+        self.assertEqual(report["anomalies"], 1)
+        self.assertEqual(report["examples"], [dict(line=4, kind="late", delta=20)])
+
     def test_invalid_input(self):
         for data in ["", "t\n1", "s\n1\n2", "t,t\n1,2", "t\n1,2", "t\n1\nx"]:
             with self.subTest(data=data), self.assertRaises(ValueError):
